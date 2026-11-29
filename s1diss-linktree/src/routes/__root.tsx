@@ -10,6 +10,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
+import showroomCss from "../showroom.css?url";
 import { CookieConsentManager, CookieConsentProvider } from "../components/cookie-consent";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
@@ -35,7 +36,7 @@ function NotFoundComponent() {
   );
 }
 
-function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
   console.error(error);
   const router = useRouter();
   useEffect(() => {
@@ -78,19 +79,25 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "linktreeS" },
-      { name: "description", content: "S1dis — music producer. Beats, mixing & mastering, studio sessions." },
+      { title: "S1diss — Music Producer" },
+      {
+        name: "description",
+        content: "S1dis — music producer. Beats, mixing & mastering, studio sessions.",
+      },
       { name: "author", content: "S1dis" },
-      { property: "og:title", content: "linktreeS" },
-      { property: "og:description", content: "S1dis — music producer. Beats, mixing & mastering, studio sessions." },
+      { property: "og:title", content: "S1diss — Music Producer" },
+      { property: "og:description", content: "Beats, mixing & mastering, studio sessions." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
       {
         rel: "stylesheet",
         href: appCss,
+      },
+      {
+        rel: "stylesheet",
+        href: showroomCss,
       },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],

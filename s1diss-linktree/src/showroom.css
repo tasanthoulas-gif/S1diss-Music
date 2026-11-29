@@ -1,0 +1,265 @@
+:root {
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-display: 'Syne', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Exact original colors from s1diss.vercel.app */
+  --background: oklch(14.5% 0 0); /* #0f1013 */
+  --foreground: oklch(97% 0.005 260); /* #f4f4f7 */
+  --card: oklch(20% 0.008 260 / 0.55);
+  --primary: oklch(78% 0.19 155); /* mint #2be59a */
+  --primary-rgb: 43, 229, 154;
+  --primary-foreground: oklch(16% 0.02 160);
+  --secondary: oklch(24% 0.01 260);
+  --muted-foreground: oklch(68% 0.015 260);
+  --accent: oklch(70% 0.19 330); /* magenta #f43f9e */
+  --accent-rgb: 244, 63, 158;
+  --border: oklch(100% 0 0 / 0.12);
+  --glow-primary: 0 0 0 1px oklch(78% 0.19 155 / 0.35), 0 0 40px -8px oklch(78% 0.19 155 / 0.55);
+  --glow-accent: 0 0 50px -10px oklch(70% 0.19 330 / 0.55);
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: #0b0c0f;
+  color: var(--foreground);
+  overflow-x: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display { font-family: var(--font-display); }
+.font-mono { font-family: var(--font-mono); }
+
+/* ---------- 3D scene ---------- */
+.perspective-showroom {
+  perspective: 1400px;
+  perspective-origin: 50% 50%;
+}
+.preserve-3d { transform-style: preserve-3d; }
+
+/* Slide wrapper: horizontal / depth movement between panels */
+.showroom-slide {
+  transform-style: preserve-3d;
+  transition:
+    transform 0.65s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.5s ease,
+    visibility 0.5s;
+  will-change: transform, opacity;
+}
+.showroom-slide[data-dragging="1"] { transition: none !important; }
+
+/* Tilt group: follows the cursor (fed by --cursor-x / --cursor-y, 0..1) */
+.showroom-tilt {
+  transform-style: preserve-3d;
+  transform:
+    rotateY(calc((var(--cursor-x, 0.5) - 0.5) * 7deg))
+    rotateX(calc((var(--cursor-y, 0.5) - 0.5) * -5.5deg));
+  transition: transform 0.35s ease-out;
+}
+
+/* Specular highlight that travels across the glass surface with the cursor */
+.specular {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle 460px at 50% 50%,
+    rgba(43, 229, 154, 0.1),
+    rgba(43, 229, 154, 0.03) 45%,
+    transparent 70%
+  );
+  transform: translate3d(
+    calc((var(--cursor-x, 0.5) - 0.5) * 100%),
+    calc((var(--cursor-y, 0.5) - 0.5) * 100%),
+    0
+  );
+  transition: transform 0.35s ease-out;
+}
+
+/* ---------- Signature ambient light: exact 5s programme ---------- */
+@keyframes signatureAmbientLight {
+  /* 0.0–0.3s OFF */
+  0%, 6% {
+    opacity: 0;
+    transform: scale(0.9);
+    animation-timing-function: cubic-bezier(0.1, 0.9, 0.2, 1);
+  }
+  /* 0.3s: strike → 100%, held to 0.6s */
+  7% { opacity: 1; transform: scale(1.12); }
+  12% {
+    opacity: 1;
+    transform: scale(1.1);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+  }
+  /* 0.6–0.9s: fade to 20% */
+  18% {
+    opacity: 0.2;
+    transform: scale(1);
+    animation-timing-function: cubic-bezier(0.4, 0, 1, 1);
+  }
+  /* 0.9–1.2s: OFF (short afterglow, then dark) */
+  19.5% { opacity: 0; transform: scale(0.98); }
+  24% {
+    opacity: 0;
+    transform: scale(0.96);
+    animation-timing-function: cubic-bezier(0.1, 0.9, 0.2, 1);
+  }
+  /* 1.2s: second strike → 70%, held to 1.5s */
+  25% { opacity: 0.7; transform: scale(1.08); }
+  30% {
+    opacity: 0.7;
+    transform: scale(1.06);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.7, 0.4);
+  }
+  /* 1.5–2.0s: fade OFF */
+  40% {
+    opacity: 0;
+    transform: scale(0.96);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+  }
+  /* 2.0–4.0s: ambient glow 30–45% */
+  46% { opacity: 0.3; transform: scale(1); animation-timing-function: ease-in-out; }
+  56% { opacity: 0.45; transform: scale(1.04); animation-timing-function: ease-in-out; }
+  68% { opacity: 0.38; transform: scale(1.02); animation-timing-function: ease-in-out; }
+  /* 4.0–5.0s: fade OFF */
+  80% {
+    opacity: 0.3;
+    transform: scale(1);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+  }
+  100% { opacity: 0; transform: scale(0.92); }
+}
+.ambient-layer {
+  animation: signatureAmbientLight 5s linear infinite;
+  mix-blend-mode: screen;
+  will-change: opacity, transform;
+}
+
+/* ---------- Reflection sweep ---------- */
+@keyframes lightSweep {
+  0% { transform: translateX(-120%) skewX(-20deg); }
+  45%, 100% { transform: translateX(120%) skewX(-20deg); }
+}
+.light-sweep {
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent 35%, rgba(255, 255, 255, 0.05) 50%, transparent 65%);
+  animation: lightSweep 7s ease-in-out infinite;
+}
+
+/* ---------- Physical panel ---------- */
+.panel-3d-chassis {
+  position: relative;
+  border-radius: 1.5rem;
+  background: linear-gradient(135deg, rgba(24, 27, 34, 0.9) 0%, rgba(13, 15, 19, 0.95) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    0 30px 60px -15px rgba(0, 0, 0, 0.85),
+    0 15px 25px -10px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s ease, border-color 0.4s ease;
+}
+
+/* Real 3D edge faces of the slab (rotated 90° around the front face) */
+.panel-face {
+  position: absolute;
+  background: linear-gradient(180deg, #15181e 0%, #07080a 100%);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  pointer-events: none;
+}
+.panel-face-left,
+.panel-face-right { top: 1.5rem; bottom: 1.5rem; width: 26px; }
+.panel-face-left {
+  left: 0;
+  transform-origin: right center;
+  transform: rotateY(-90deg);
+  background: linear-gradient(90deg, #07080a 0%, #15181e 100%);
+}
+.panel-face-right {
+  right: 0;
+  transform-origin: left center;
+  transform: rotateY(90deg);
+}
+.panel-face-bottom,
+.panel-face-top { left: 1.5rem; right: 1.5rem; height: 26px; }
+.panel-face-bottom {
+  bottom: 0;
+  transform-origin: center top;
+  transform: rotateX(-90deg);
+  background: linear-gradient(180deg, #15181e 0%, #0a0c0f 70%, rgba(43, 229, 154, 0.35) 100%);
+}
+.panel-face-top {
+  top: 0;
+  transform-origin: center bottom;
+  transform: rotateX(90deg);
+}
+
+/* Under-edge light strip */
+.panel-underglow {
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  bottom: -14px;
+  height: 14px;
+  border-radius: 0 0 1rem 1rem;
+  background: linear-gradient(180deg, rgba(22, 25, 31, 0.95) 0%, rgba(8, 9, 11, 0.95) 100%);
+  border-bottom: 2px solid rgba(43, 229, 154, 0.45);
+  box-shadow: 0 16px 32px -6px rgba(43, 229, 154, 0.28);
+  pointer-events: none;
+  transform: translateZ(-1px);
+}
+
+/* ---------- Glass card ---------- */
+.glass-card {
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(26, 30, 38, 0.55);
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
+}
+.glass-card:hover {
+  border-color: rgba(43, 229, 154, 0.65);
+  transform: translateY(-3px);
+  box-shadow: 0 0 0 1px rgba(43, 229, 154, 0.35), 0 0 35px -8px rgba(43, 229, 154, 0.45);
+}
+
+.text-glow { text-shadow: 0 0 28px rgba(43, 229, 154, 0.55), 0 0 12px rgba(43, 229, 154, 0.35); }
+.text-glow-accent { text-shadow: 0 0 28px rgba(244, 63, 158, 0.65), 0 0 12px rgba(244, 63, 158, 0.4); }
+
+/* ---------- Buttons ---------- */
+.btn-3d {
+  position: relative;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transform-style: preserve-3d;
+}
+.btn-3d:hover { transform: translateY(-2px); }
+.btn-3d:active { transform: translateY(1px) scale(0.98); }
+
+/* ---------- Modal ---------- */
+@keyframes modalFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modalRise {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.modal-backdrop { animation: modalFade 0.2s ease-out both; }
+.modal-card { animation: modalRise 0.28s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+/* ---------- Scrollbar ---------- */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: rgba(15, 17, 21, 0.8); }
+::-webkit-scrollbar-thumb { background: rgba(43, 229, 154, 0.3); border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(43, 229, 154, 0.7); }
+
+/* ---------- Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .ambient-layer { animation: none !important; opacity: 0.35; }
+  .light-sweep, .animate-spin, .animate-pulse, .animate-ping { animation: none !important; }
+  .showroom-slide, .showroom-tilt, .specular, .panel-3d-chassis, .glass-card, .btn-3d,
+  .modal-card, .modal-backdrop { transition: none !important; animation: none !important; }
+  .showroom-tilt, .specular { transform: none !important; }
+}
